@@ -1,6 +1,6 @@
 {
   "name": "clipsave",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "ClipSave: a website for saving videos, photos and audio from social links. No sign-up needed. Express + MongoDB + yt-dlp.",
   "private": true,
   "type": "module",

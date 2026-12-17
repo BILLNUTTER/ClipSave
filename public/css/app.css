@@ -287,3 +287,20 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--co
 .is-public .display-app { font-size: clamp(2.6rem, 6.6vw, 5rem); margin-bottom: 0; }
 .is-public .stage-app .lede { margin: 22px 0 28px; }
 .is-public .stage-app .sites { margin-top: 18px; }
+
+/* ---------- Platform pages and the help text under the tool ---------- */
+.is-public .display-app.is-long { font-size: clamp(2.2rem, 5.4vw, 4rem); }
+
+.seo { background: var(--white); border-top: 1px solid var(--line); padding: clamp(40px, 7vw, 72px) clamp(20px, 5vw, 56px); }
+.seo-inner { max-width: 720px; }
+.seo h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; margin: 0 0 14px; }
+.seo h2 + p { margin-bottom: 18px; }
+.seo p { line-height: 1.6; color: var(--ink); }
+.seo-steps { margin: 0 0 40px; padding-left: 1.3em; display: grid; gap: 10px; line-height: 1.55; }
+.seo-faq { margin-bottom: 28px; border-top: 1px solid var(--line); }
+.seo-faq details { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.seo-faq summary { cursor: pointer; font-weight: 700; list-style-position: inside; }
+.seo-faq details p { margin-top: 10px; color: var(--muted); }
+.seo-note { color: var(--muted); font-size: 0.93rem; margin-bottom: 22px; }
+.seo-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.seo-links a { color: var(--cobalt); font-weight: 600; }

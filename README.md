@@ -1,4 +1,4 @@
-# ClipSave v0.3.2
+# ClipSave v0.4.0
 
 A website where anyone can paste a link from TikTok, X (Twitter), Instagram, Facebook and 1000+ other sites, and save the video, photo or audio. No third-party API keys: downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp), fetched straight from GitHub releases.
 
@@ -36,6 +36,7 @@ Install **ffmpeg** on the machine for MP3 extraction and for merging separate vi
 | `ADMIN_TRIGGER` | no | Secret query value that opens the admin page. Default `nutterx`. |
 | `TRUST_PROXY` | no | Set `1` behind Heroku, Render, nginx, etc. |
 | `APP_ORIGIN` | no | Your public URL, e.g. `https://clipsave.example.com`. Locks writes to that origin. |
+| `SITE_URL` | no | Public address of the website, e.g. `https://clipsave-gamma.vercel.app`. Used for `sitemap.xml`/`robots.txt`; on Heroku it also stops the backend address being indexed. |
 | `CORS_ORIGINS` | no | Websites allowed to call the API from another domain, e.g. your Vercel site. Comma separated; `*.` wildcards allowed. |
 | `REQUIRE_ACCOUNTS` | no | `false` (default): open access, no sign-up. `true`: bring back sign-up and log-in. |
 | `DOWNLOADS_PER_HOUR` | no | Per visitor connection (per account when accounts are on). Default 30. |
@@ -121,6 +122,10 @@ heroku ps:scale web=1
 Visitors on the Vercel site are identified by a random id kept in the browser (sent as an `X-Visitor-Id` header), so this works even in browsers that block third-party cookies. Saved files are fetched with a per-job key in the link. The key is only given to the visitor who started the job.
 
 Accounts mode (`REQUIRE_ACCOUNTS=true`) uses cookies and needs the site and API on the same domain, so use Option 1 for it.
+
+### Search engines (Google Search Console)
+
+The home page plus a page each for TikTok, X (Twitter), Instagram and Facebook (`/tiktok-video-downloader`, `/twitter-video-downloader`, `/instagram-video-downloader`, `/facebook-video-downloader`) are generated with their own titles, how-to steps, FAQs and structured data. Edit the text in `shared/seo.js`. `sitemap.xml` and `robots.txt` are generated for you. On Vercel the build writes them using `SITE_URL` (or Vercel's production domain). On Heroku set `SITE_URL=https://your-site.vercel.app`, so the Heroku address tells search engines not to index it. In Search Console, submit `sitemap.xml` under Sitemaps.
 
 ### Docker, Render or a VPS
 

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -9,6 +10,7 @@ import { adminRoutes } from "./routes/admin.js";
 import { cors, errorHandler, notFoundApi, originGuard } from "./middleware/security.js";
 import { JobStore } from "./services/jobs.js";
 import { download } from "./downloader/download.js";
+import { PAGES, pagePath, renderPage, sitemapXml } from "../shared/seo.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -54,6 +56,21 @@ export function createApp(cfg, deps = {}) {
 
   app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
+  // Search engines: a sitemap for the site, and no indexing of a backend-only address.
+  app.get("/robots.txt", (req, res) => {
+    const own = `${req.protocol}://${req.get("host")}`;
+    const site = cfg.siteUrl || own;
+    const isBackendOnly = site !== own; // the real site lives elsewhere (e.g. Vercel), so don't index this address
+    res.type("text/plain").send(
+      isBackendOnly ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nDisallow: /api/\n\nSitemap: ${site}/sitemap.xml\n`
+    );
+  });
+
+  app.get("/sitemap.xml", (req, res) => {
+    const site = cfg.siteUrl || `${req.protocol}://${req.get("host")}`;
+    res.type("application/xml").send(sitemapXml(site));
+  });
+
   const api = express.Router();
   api.use(cors(cfg));
   api.use(originGuard(cfg));
@@ -68,6 +85,12 @@ export function createApp(cfg, deps = {}) {
   api.use(notFoundApi);
   app.use("/api", api);
 
+  const template = fs.readFileSync(path.join(PUBLIC_DIR, "index.html"), "utf8");
+  const sendPage = (req, res, page) => {
+    const site = cfg.siteUrl || `${req.protocol}://${req.get("host")}`;
+    res.type("html").send(renderPage(template, page, site));
+  };
+
   // "/" is the site, unless the secret query opens the admin sign-in page.
   app.get("/", (req, res) => {
     if (cfg.adminParams.some((p) => typeof req.query[p] === "string" && req.query[p] === cfg.adminTrigger)) {
@@ -77,8 +100,11 @@ export function createApp(cfg, deps = {}) {
       });
       return res.sendFile(path.join(VIEWS_DIR, "admin.html"));
     }
-    res.sendFile(path.join(PUBLIC_DIR, "index.html"));
+    sendPage(req, res, PAGES[0]);
   });
+
+  // One page per platform (TikTok, X, Instagram, Facebook) so people searching for them can find the site.
+  for (const page of PAGES.filter((p) => p.slug)) app.get(pagePath(page), (req, res) => sendPage(req, res, page));
 
   app.use(
     express.static(PUBLIC_DIR, {

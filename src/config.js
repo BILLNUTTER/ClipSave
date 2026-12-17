@@ -49,6 +49,9 @@ export function loadConfig(env = process.env) {
     // If set (e.g. https://clipsave.example.com) requests must come from it.
     appOrigin: String(env.APP_ORIGIN || "").trim().replace(/\/$/, ""),
 
+    // The public address of the website, e.g. https://clipsave-gamma.vercel.app (used in sitemap.xml / robots.txt).
+    siteUrl: String(env.SITE_URL || "").trim().replace(/\/$/, ""),
+
     // Websites allowed to call this API from another domain, e.g. the Vercel site:
     //   CORS_ORIGINS=https://clipsave.vercel.app,https://*.vercel.app   (comma separated, * allowed in the host)
     corsOrigins: String(env.CORS_ORIGINS || "")

@@ -1,5 +1,7 @@
 {
   "framework": null,
+  "cleanUrls": true,
+  "trailingSlash": false,
   "installCommand": "echo no install needed",
   "buildCommand": "node scripts/build-vercel.js",
   "outputDirectory": "dist",
