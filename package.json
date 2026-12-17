@@ -1,6 +1,6 @@
 {
   "name": "clipsave",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "ClipSave: a website for saving videos, photos and audio from social links. No sign-up needed. Express + MongoDB + yt-dlp.",
   "private": true,
   "type": "module",
@@ -9,7 +9,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",
-    "try": "node scripts/try.js"
+    "try": "node scripts/try.js",
+    "build:vercel": "node scripts/build-vercel.js"
   },
   "engines": {
     "node": ">=20"

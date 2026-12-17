@@ -20,7 +20,12 @@ export function loadConfig(env = process.env) {
   const nodeEnv = env.NODE_ENV || "development";
 
   const trustRaw = String(env.TRUST_PROXY ?? "").trim().toLowerCase();
-  const trustProxy = /^\d+$/.test(trustRaw) ? Number(trustRaw) : trustRaw === "true" ? 1 : false;
+  // Heroku (the DYNO variable is always set there) sits behind a router, so trust it unless told otherwise.
+  const trustProxy = /^\d+$/.test(trustRaw)
+    ? Number(trustRaw)
+    : trustRaw === "true" || (trustRaw === "" && env.DYNO)
+      ? 1
+      : false;
 
   const config = {
     nodeEnv,
@@ -43,6 +48,13 @@ export function loadConfig(env = process.env) {
 
     // If set (e.g. https://clipsave.example.com) requests must come from it.
     appOrigin: String(env.APP_ORIGIN || "").trim().replace(/\/$/, ""),
+
+    // Websites allowed to call this API from another domain, e.g. the Vercel site:
+    //   CORS_ORIGINS=https://clipsave.vercel.app,https://*.vercel.app   (comma separated, * allowed in the host)
+    corsOrigins: String(env.CORS_ORIGINS || "")
+      .split(",")
+      .map((s) => s.trim().replace(/\/$/, ""))
+      .filter(Boolean),
 
     // Download limits
     downloadsPerHour: num("DOWNLOADS_PER_HOUR", 30), // per visitor network address

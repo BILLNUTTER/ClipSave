@@ -1,4 +1,4 @@
-# ClipSave v0.2
+# ClipSave v0.3
 
 A website where anyone can paste a link from TikTok, X (Twitter), Instagram, Facebook and 1000+ other sites, and save the video, photo or audio. No third-party API keys: downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp), fetched straight from GitHub releases.
 
@@ -36,6 +36,7 @@ Install **ffmpeg** on the machine for MP3 extraction and for merging separate vi
 | `ADMIN_TRIGGER` | no | Secret query value that opens the admin page. Default `nutterx`. |
 | `TRUST_PROXY` | no | Set `1` behind Heroku, Render, nginx, etc. |
 | `APP_ORIGIN` | no | Your public URL, e.g. `https://clipsave.example.com`. Locks writes to that origin. |
+| `CORS_ORIGINS` | no | Websites allowed to call the API from another domain, e.g. your Vercel site. Comma separated; `*.` wildcards allowed. |
 | `REQUIRE_ACCOUNTS` | no | `false` (default): open access, no sign-up. `true`: bring back sign-up and log-in. |
 | `DOWNLOADS_PER_HOUR` | no | Per visitor connection (per account when accounts are on). Default 30. |
 | `MAX_ACTIVE_PER_IP` | no | Saves one connection can run at once. Default 2. |
@@ -78,12 +79,52 @@ docker compose up --build
 
 `docker-compose.yml` starts MongoDB and the app (with ffmpeg) and overrides `MONGODB_URI` for you.
 
-## Deploying (Heroku, Render, a VPS)
+## Deploying
 
-- Set the env vars above, plus `NODE_ENV=production` and `TRUST_PROXY=1`.
-- Add the ffmpeg buildpack/package on Heroku. Use MongoDB Atlas for the database.
-- Heroku's disk is wiped on restart, which is fine: yt-dlp is re-downloaded and files are temporary.
-- Run **one** instance for now. Job state is in memory (see Roadmap).
+ClipSave is a server (it runs yt-dlp and keeps files for 15 minutes), so the backend must run on a host that stays on: Heroku, Render, Railway, Fly or a VPS. The website itself is static and can live on the same server or on Vercel.
+
+### Option 1: everything on Heroku (simplest)
+
+Heroku serves both the site and the API. Skip the Vercel part.
+
+### Option 2: website on Vercel, backend on Heroku
+
+**1. Heroku (the backend)**
+
+```bash
+heroku create your-clipsave-api
+heroku stack:set heroku-24
+heroku buildpacks:add heroku/nodejs
+heroku buildpacks:add https://github.com/jonathanong/heroku-buildpack-ffmpeg-latest   # needed for MP3 / merging
+heroku config:set NODE_ENV=production \
+  MONGODB_URI="mongodb+srv://..." \
+  JWT_SECRET="$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))")" \
+  ADMIN_KEY="..." ADMIN_PASSWORD="..." \
+  CORS_ORIGINS="https://your-site.vercel.app"
+git push heroku main
+heroku ps:scale web=1
+```
+
+- `CORS_ORIGINS` lists the websites allowed to use the API (comma separated). `https://*.vercel.app` also matches Vercel preview URLs.
+- Run exactly **one** web dyno. Job state is in memory.
+- `TRUST_PROXY` is turned on automatically on Heroku.
+- There's also an `app.json` if you prefer the "Deploy to Heroku" flow.
+- Use MongoDB Atlas, and allow Heroku to connect (Network Access: allow `0.0.0.0/0`, since Heroku IPs change).
+- The admin page lives on the Heroku address: `https://your-clipsave-api.herokuapp.com/?clipsave=nutterx`.
+
+**2. Vercel (the website)**
+
+1. Import the repo into Vercel. `vercel.json` already sets the build (`node scripts/build-vercel.js`) and the output folder (`dist`). Leave the framework as "Other".
+2. Add one environment variable: **`BACKEND_URL`** = `https://your-clipsave-api.herokuapp.com`
+3. Deploy. If you change `BACKEND_URL` later, redeploy so the site picks it up.
+
+Visitors on the Vercel site are identified by a random id kept in the browser (sent as an `X-Visitor-Id` header), so this works even in browsers that block third-party cookies. Saved files are fetched with a per-job key in the link. The key is only given to the visitor who started the job.
+
+Accounts mode (`REQUIRE_ACCOUNTS=true`) uses cookies and needs the site and API on the same domain, so use Option 1 for it.
+
+### Docker, Render or a VPS
+
+Set the env vars above, plus `NODE_ENV=production` and `TRUST_PROXY=1`, with ffmpeg installed. The `Dockerfile` does this.
 
 ## Speed
 

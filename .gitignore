@@ -4,3 +4,4 @@ cookies.txt
 .clipsave/
 *.log
 try-output/
+dist/

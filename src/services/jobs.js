@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { safeEqual } from "../lib/tokens.js";
 
 /**
  * In-memory download jobs. A job owns a temp folder that is deleted shortly
@@ -36,6 +37,7 @@ export class JobStore {
     const job = {
       id,
       userId: String(ownerKey),
+      fileKey: crypto.randomBytes(12).toString("hex"), // lets <video>/<a> on another domain fetch the file without cookies
       ...extra, // { visitor, ipHash, accountId }
       status: "queued", // queued | running | done | failed
       error: null,
@@ -47,6 +49,12 @@ export class JobStore {
     };
     this.jobs.set(id, job);
     return job;
+  }
+
+  /** A job by id and its file key (the key is a secret handed only to the job's owner). */
+  getByKey(id, key) {
+    const job = this.jobs.get(id);
+    return job && typeof key === "string" && key.length === 24 && safeEqual(job.fileKey, key) ? job : null;
   }
 
   get(id, userId) {
@@ -121,6 +129,7 @@ export function fileKind(ext) {
 export function publicJob(job) {
   return {
     id: job.id,
+    key: job.fileKey,
     status: job.status,
     error: job.error,
     meta: job.meta,

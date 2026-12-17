@@ -1,4 +1,4 @@
-import { api } from "./api.js";
+import { api, apiUrl } from "./api.js";
 import { $, clear, formatBytes, formatDate, h } from "./ui.js";
 
 const form = $("#paste-form");
@@ -36,8 +36,10 @@ function showFailed(message) {
   );
 }
 
-function filePreview(jobId, file) {
-  const src = `/api/downloads/${jobId}/files/${file.index}`;
+const fileUrl = (job, file, query = "") => `${apiUrl(`/downloads/${job.id}/files/${file.index}`)}?k=${job.key}${query}`;
+
+function filePreview(job, file) {
+  const src = fileUrl(job, file);
   if (file.kind === "video") return h("video", { src, controls: true, playsInline: true, preload: "metadata" });
   if (file.kind === "image") return h("img", { src, alt: "Preview of the saved photo" });
   if (file.kind === "audio") return h("audio", { src, controls: true, preload: "metadata" });
@@ -61,7 +63,7 @@ function showResult(job) {
           h(
             "li",
             { class: "file" },
-            h("div", { class: "file-view" }, filePreview(job.id, file)),
+            h("div", { class: "file-view" }, filePreview(job, file)),
             h(
               "div",
               { class: "file-info" },
@@ -71,7 +73,7 @@ function showResult(job) {
                 "a",
                 {
                   class: "btn btn-primary",
-                  href: `/api/downloads/${job.id}/files/${file.index}?dl=1`,
+                  href: fileUrl(job, file, "&dl=1"),
                   download: file.name,
                 },
                 "Save to device"

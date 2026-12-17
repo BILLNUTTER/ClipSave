@@ -12,21 +12,51 @@ import {
 } from "../lib/tokens.js";
 
 /** Rejects cross-site writes. Cookies are SameSite already; this is the second lock. */
+/** Is this Origin a website we've been told may use the API? (entries may start with a "*." host wildcard) */
+export function originAllowed(cfg, origin, reqHost) {
+  let u;
+  try {
+    u = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  if (cfg.appOrigin ? u.host === new URL(cfg.appOrigin).host : u.host === reqHost) return true;
+  return cfg.corsOrigins.some((entry) => {
+    if (!entry.includes("*")) return entry === u.origin;
+    const m = entry.match(/^(https?):\/\/\*\.(.+)$/);
+    return !!m && u.protocol === `${m[1]}:` && u.hostname.endsWith(`.${m[2]}`);
+  });
+}
+
+/**
+ * Lets a website on another domain (the Vercel site) call the API. No cookies are involved:
+ * visitors are identified by the X-Visitor-Id header, so nothing credentialed is allowed.
+ */
+export function cors(cfg) {
+  return (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && cfg.corsOrigins.length && originAllowed(cfg, origin, req.headers.host)) {
+      res.set({
+        "Access-Control-Allow-Origin": origin,
+        Vary: "Origin",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, X-Visitor-Id",
+        "Access-Control-Max-Age": "600",
+      });
+    }
+    if (req.method === "OPTIONS") return res.sendStatus(204);
+    next();
+  };
+}
+
 export function originGuard(cfg) {
   const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
   return (req, res, next) => {
     if (SAFE.has(req.method)) return next();
     const origin = req.headers.origin;
     if (!origin) return next();
-
-    let host;
-    try {
-      host = new URL(origin).host;
-    } catch {
-      return res.status(403).json({ error: "Request blocked." });
-    }
-    const allowed = cfg.appOrigin ? new URL(cfg.appOrigin).host : req.headers.host;
-    if (host !== allowed) return res.status(403).json({ error: "Request blocked." });
+    if (!originAllowed(cfg, origin, req.headers.host)) return res.status(403).json({ error: "Request blocked." });
     next();
   };
 }
@@ -58,7 +88,9 @@ export function requireUser(cfg) {
 export function access(cfg) {
   const needUser = requireUser(cfg);
   return (req, res, next) => {
-    let id = req.cookies?.[VISITOR_COOKIE];
+    // The site on Vercel sends its own id in a header (no cookies across domains); same-site pages use the cookie.
+    const fromHeader = String(req.headers["x-visitor-id"] || "");
+    let id = /^[a-f0-9]{32}$/.test(fromHeader) ? fromHeader : req.cookies?.[VISITOR_COOKIE];
     if (!/^[a-f0-9]{32}$/.test(id || "")) {
       id = crypto.randomBytes(16).toString("hex");
       res.cookie(VISITOR_COOKIE, id, cookieOptions(cfg, { maxAge: VISITOR_MAX_AGE_MS }));

@@ -1,0 +1,19 @@
+{
+  "name": "ClipSave",
+  "description": "ClipSave backend: saves videos, photos and audio from social links.",
+  "stack": "heroku-24",
+  "buildpacks": [
+    { "url": "heroku/nodejs" },
+    { "url": "https://github.com/jonathanong/heroku-buildpack-ffmpeg-latest" }
+  ],
+  "formation": { "web": { "quantity": 1, "size": "basic" } },
+  "env": {
+    "NODE_ENV": { "value": "production" },
+    "MONGODB_URI": { "description": "MongoDB Atlas connection string" },
+    "JWT_SECRET": { "description": "32+ random characters", "generator": "secret" },
+    "ADMIN_KEY": { "description": "Admin key (8+ characters)" },
+    "ADMIN_PASSWORD": { "description": "Admin password (12+ characters)" },
+    "CORS_ORIGINS": { "description": "Your Vercel site, e.g. https://clipsave.vercel.app", "required": false },
+    "CLIPSAVE_HOME": { "value": "/tmp/.clipsave" }
+  }
+}

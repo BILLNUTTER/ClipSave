@@ -6,7 +6,7 @@ import cookieParser from "cookie-parser";
 import { authRoutes } from "./routes/auth.js";
 import { downloadRoutes } from "./routes/downloads.js";
 import { adminRoutes } from "./routes/admin.js";
-import { errorHandler, notFoundApi, originGuard } from "./middleware/security.js";
+import { cors, errorHandler, notFoundApi, originGuard } from "./middleware/security.js";
 import { JobStore } from "./services/jobs.js";
 import { download } from "./downloader/download.js";
 
@@ -55,6 +55,7 @@ export function createApp(cfg, deps = {}) {
   app.get("/healthz", (_req, res) => res.json({ ok: true }));
 
   const api = express.Router();
+  api.use(cors(cfg));
   api.use(originGuard(cfg));
   api.get("/config", (_req, res) => res.json({ accounts: cfg.requireAccounts }));
   if (cfg.requireAccounts) api.use(authRoutes(cfg)); // sign-up / log-in only exist when switched on

@@ -130,7 +130,7 @@ export function downloadRoutes(cfg, jobs, deps) {
   });
 
   router.get("/downloads/:id/files/:index", auth, (req, res) => {
-    const job = jobs.get(req.params.id, req.actor.key);
+    const job = jobs.get(req.params.id, req.actor.key) || jobs.getByKey(req.params.id, req.query.k);
     const file = job?.status === "done" ? job.files[Number(req.params.index)] : null;
     if (!file) return res.status(404).json({ error: "That file has expired. Start the download again." });
 
@@ -141,6 +141,7 @@ export function downloadRoutes(cfg, jobs, deps) {
     res.set("Content-Security-Policy", "sandbox; default-src 'none'");
     res.set("X-Content-Type-Options", "nosniff");
     res.set("Cache-Control", "private, no-store");
+    res.set("Cross-Origin-Resource-Policy", "cross-origin"); // the Vercel site embeds these previews
 
     const asDownload = req.query.dl === "1" || !mime;
     res.type(mime || "application/octet-stream");
