@@ -56,9 +56,25 @@ export function adminRoutes(cfg) {
 
   router.get("/admin/me", guard, (_req, res) => res.json({ admin: true }));
 
-  router.get("/admin/stats", guard, async (_req, res) => {
-    const day = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  router.get("/admin/stats", guard, async (req, res) => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const day = new Date(Date.now() - DAY);
+    const prevDay = new Date(Date.now() - 2 * DAY);
+    const week = new Date(Date.now() - 7 * DAY);
+    const since14 = new Date(Date.now() - 15 * DAY);
+    // Days are cut in the admin's own time zone (sent by the browser), falling back to UTC.
+    const tz = /^[A-Za-z0-9_\/+-]{1,40}$/.test(String(req.query.tz || "")) ? String(req.query.tz) : "UTC";
+
+    const daily = (zone) =>
+      Download.aggregate([
+        { $match: { createdAt: { $gte: since14 } } },
+        {
+          $group: {
+            _id: { d: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: zone } }, s: "$status" },
+            n: { $sum: 1 },
+          },
+        },
+      ]);
 
     const visitors = (since) =>
       Download.aggregate([
@@ -67,7 +83,9 @@ export function adminRoutes(cfg) {
         { $count: "n" },
       ]).then((r) => r[0]?.n || 0);
 
-    const [users, newToday, newWeek, suspended, total, today, failedToday, topHosts, visitorsToday, visitorsWeek] =
+    const dailyRows = await daily(tz).catch(() => daily("UTC"));
+
+    const [users, newToday, newWeek, suspended, total, today, failedToday, topHosts, visitorsToday, visitorsWeek, prevCount, topErrors] =
       await Promise.all([
         User.countDocuments(),
         User.countDocuments({ createdAt: { $gte: day } }),
@@ -84,13 +102,30 @@ export function adminRoutes(cfg) {
         ]),
         visitors(day),
         visitors(week),
+        Download.countDocuments({ createdAt: { $gte: prevDay, $lt: day } }),
+        Download.aggregate([
+          { $match: { createdAt: { $gte: week }, status: "failed" } },
+          { $group: { _id: "$error", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 5 },
+        ]),
       ]);
+
+    const byDay = new Map();
+    for (const r of dailyRows) {
+      const row = byDay.get(r._id.d) || { date: r._id.d, ok: 0, failed: 0 };
+      row[r._id.s === "ok" ? "ok" : "failed"] += r.n;
+      byDay.set(r._id.d, row);
+    }
+    const series = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
 
     res.json({
       accounts: cfg.requireAccounts,
       visitors: { today: visitorsToday, week: visitorsWeek },
       users: { total: users, today: newToday, week: newWeek, suspended },
-      downloads: { total, today, failedToday },
+      downloads: { total, today, failedToday, previousDay: prevCount },
+      daily: series,
+      topErrors: topErrors.map((e) => ({ error: e._id || "Unknown error", count: e.count })),
       topHosts: topHosts.map((h) => ({ host: h._id || "unknown", count: h.count })),
     });
   });
@@ -167,9 +202,13 @@ export function adminRoutes(cfg) {
 
   router.get("/admin/downloads", guard, async (req, res) => {
     const p = page(req);
+    const filter = {};
+    if (req.query.status === "ok" || req.query.status === "failed") filter.status = req.query.status;
+    const q = String(req.query.q || "").trim().slice(0, 80);
+    if (q) filter.$or = [{ host: new RegExp(escapeRegex(q), "i") }, { url: new RegExp(escapeRegex(q), "i") }];
     const [total, rows] = await Promise.all([
-      Download.estimatedDocumentCount(),
-      Download.find()
+      Object.keys(filter).length ? Download.countDocuments(filter) : Download.estimatedDocumentCount(),
+      Download.find(filter)
         .sort({ createdAt: -1 })
         .skip((p - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)

@@ -31,7 +31,7 @@ warmUp((msg) => console.log(`[yt-dlp] ${msg}`))
   .catch((err) => console.error("[yt-dlp] setup failed (will retry on first download):", err.message));
 
 const server = app.listen(cfg.port, () => {
-  console.log(`ClipSave v0.3 listening on http://localhost:${cfg.port}`);
+  console.log(`ClipSave v0.3.1 listening on http://localhost:${cfg.port}`);
   console.log(`Admin sign-in: /?${cfg.adminParams[0]}=${cfg.adminTrigger}`);
   console.log(cfg.requireAccounts ? "Accounts: required (sign-up / log-in on)" : "Accounts: off (open access)");
 });

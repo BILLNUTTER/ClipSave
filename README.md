@@ -1,4 +1,4 @@
-# ClipSave v0.3
+# ClipSave v0.3.1
 
 A website where anyone can paste a link from TikTok, X (Twitter), Instagram, Facebook and 1000+ other sites, and save the video, photo or audio. No third-party API keys: downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp), fetched straight from GitHub releases.
 
@@ -60,7 +60,7 @@ The server refuses to start if a required value is missing, so you can't acciden
 
 **Saving a link:** the browser posts the link, the server starts a background job and the page checks its progress. The server tries, in order: a direct file link, yt-dlp, X's public embed endpoint (tweets), and Open Graph tags. Results can be previewed and saved from the page, then are deleted after 15 minutes. Each attempt is logged (user, site, link, result, time) for the admin page.
 
-**Admin page:** open `/?clipsave=nutterx` (or your `ADMIN_TRIGGER`). The older `/?toksaver=` link also still works. Sign in with `ADMIN_KEY` and `ADMIN_PASSWORD`. You can see totals and top sites, search users, suspend or reactivate them (suspending signs them out), delete them, and browse recent saves. The admin session lasts 2 hours and is separate from user sessions.
+**Admin page:** a dashboard with an Overview (saves in 24 hours with change vs the day before, success rate, visitors, a 14-day chart with a table view, top sites, common failures, recent activity) and a Saves page you can filter by result and search by site or link. A Users page appears when accounts are on. Open `/?clipsave=nutterx` (or your `ADMIN_TRIGGER`). The older `/?toksaver=` link also still works. Sign in with `ADMIN_KEY` and `ADMIN_PASSWORD`. You can see totals and top sites, search users, suspend or reactivate them (suspending signs them out), delete them, and browse recent saves. The admin session lasts 2 hours and is separate from user sessions.
 
 ## Security notes
 
