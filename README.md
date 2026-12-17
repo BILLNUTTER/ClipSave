@@ -1,4 +1,4 @@
-# ClipSave v0.3.1
+# ClipSave v0.3.2
 
 A website where anyone can paste a link from TikTok, X (Twitter), Instagram, Facebook and 1000+ other sites, and save the video, photo or audio. No third-party API keys: downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp), fetched straight from GitHub releases.
 
